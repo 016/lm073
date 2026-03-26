@@ -63,6 +63,7 @@
               <th data-sort-type="text">{{ t('issues.table.path') }}</th>
               <th data-sort-type="text">{{ t('issues.table.message') }}</th>
               <th data-sort-type="text">{{ t('issues.table.video') }}</th>
+              <th data-sort-type="number">{{ t('common.size') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -80,10 +81,11 @@
               <td class="small" data-sort-value="{{ issue.path }}">{{ issue.path }}</td>
               <td data-sort-value="{{ issue.message }}">{{ issue.message }}</td>
               <td data-sort-value="{{ issue.video_name or '' }}">{{ issue.video_name or t('common.none') }}</td>
+              <td data-sort-value="{{ issue.impact_size_bytes }}">{{ format_bytes(issue.impact_size_bytes) }}</td>
             </tr>
             {% else %}
             <tr data-sort-empty="true">
-              <td colspan="6" class="text-secondary">{{ t('common.no_issues') }}</td>
+              <td colspan="7" class="text-secondary">{{ t('common.no_issues') }}</td>
             </tr>
             {% endfor %}
           </tbody>

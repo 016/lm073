@@ -110,6 +110,7 @@ def videos():
                 {
                     "display_path": build_display_path(file_row["file_path"], row.get("topic_dir", "")),
                     "full_path": file_row["file_path"],
+                    "size_bytes": int(file_row["size_bytes"]),
                 }
             )
         row["matched_files"] = grouped_files

@@ -67,6 +67,18 @@ def create_app(config_path: Optional[str] = None) -> Flask:
         def file_type_text(value: str) -> str:
             return t(f"file_type.{value}", default=value)
 
+        def format_bytes(value: int | None) -> str:
+            size = int(value or 0)
+            units = ["B", "KB", "MB", "GB", "TB"]
+            amount = float(size)
+            unit_index = 0
+            while amount >= 1024 and unit_index < len(units) - 1:
+                amount /= 1024
+                unit_index += 1
+            if unit_index == 0:
+                return f"{int(amount)} {units[unit_index]}"
+            return f"{amount:.1f} {units[unit_index]}"
+
         def status_meta(value: str):
             icon_map = {
                 "scanned": "◌",
@@ -109,6 +121,7 @@ def create_app(config_path: Optional[str] = None) -> Flask:
             "issue_type_text": issue_type_text,
             "job_type_text": job_type_text,
             "file_type_text": file_type_text,
+            "format_bytes": format_bytes,
             "request_path": request.full_path.rstrip("?"),
             "nav_counts": nav_counts,
         }

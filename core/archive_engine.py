@@ -75,6 +75,19 @@ def should_skip_path(path: Path, skip_roots: Sequence[Path]) -> bool:
     return False
 
 
+def path_size_bytes(path: Path) -> int:
+    if not path.exists():
+        return 0
+    return int(path.stat().st_size)
+
+
+def sum_matched_file_sizes(matches: Sequence[Tuple[str, str]]) -> int:
+    total = 0
+    for path, _ in matches:
+        total += path_size_bytes(Path(path))
+    return total
+
+
 def extract_numeric_code(stem: str) -> Optional[List[str]]:
     import re
 
@@ -332,7 +345,16 @@ def scan_to_database(conn: sqlite3.Connection, settings: Dict[str, object]) -> D
 
             if ext in PSD_EXTENSIONS:
                 psd_count += 1
-                upsert_issue(conn, "psd", str(path), None, "发现 PSD 文件，待人工确认是否删除", scan_time, source_root)
+                upsert_issue(
+                    conn,
+                    "psd",
+                    str(path),
+                    None,
+                    "发现 PSD 文件，待人工确认是否删除",
+                    path_size_bytes(path),
+                    scan_time,
+                    source_root,
+                )
                 continue
 
             output_anchor = get_output_anchor(path, source_root)
@@ -344,7 +366,16 @@ def scan_to_database(conn: sqlite3.Connection, settings: Dict[str, object]) -> D
             code_parts = extract_numeric_code(path.stem)
             if not code_parts:
                 anomaly_count += 1
-                upsert_issue(conn, "anomaly", str(path), None, "无法从导出文件名中提取视频编号", scan_time, source_root)
+                upsert_issue(
+                    conn,
+                    "anomaly",
+                    str(path),
+                    None,
+                    "无法从导出文件名中提取视频编号",
+                    path_size_bytes(path),
+                    scan_time,
+                    source_root,
+                )
                 continue
 
             mtime = datetime.fromtimestamp(path.stat().st_mtime).astimezone()
@@ -354,6 +385,7 @@ def scan_to_database(conn: sqlite3.Connection, settings: Dict[str, object]) -> D
             topic_dir = output_anchor.parent
             channel_code, category_code, topic_code = determine_topic_codes(topic_dir, code_parts)
             matches, delete_candidates = gather_related_files(settings, path, topic_dir, skip_roots)
+            matched_total_size_bytes = sum_matched_file_sizes(matches)
             note_parts: List[str] = []
             if not any(file_type == "cover" for _, file_type in matches):
                 note_parts.append("未匹配到封面")
@@ -379,6 +411,7 @@ def scan_to_database(conn: sqlite3.Connection, settings: Dict[str, object]) -> D
                     "video_mtime": mtime.isoformat(timespec="seconds"),
                     "note": note,
                     "matched_file_count": len(matches),
+                    "matched_total_size_bytes": matched_total_size_bytes,
                     "delete_candidate_count": len(delete_candidates),
                     "last_scan_at": scan_time,
                 },
@@ -544,6 +577,7 @@ def upsert_video(conn: sqlite3.Connection, source_output: str, source_root: Path
             UPDATE videos
             SET video_code = ?, video_name = ?, video_stem = ?, source_output = ?, channel_code = ?, category_code = ?, topic_code = ?,
                 topic_dir = ?, backup_dir = ?, video_mtime = ?, status = ?, note = ?, matched_file_count = ?,
+                matched_total_size_bytes = ?,
                 delete_candidate_count = ?, is_present = 1, last_scan_at = ?, updated_at = ?
             WHERE id = ?
             """,
@@ -561,6 +595,7 @@ def upsert_video(conn: sqlite3.Connection, source_output: str, source_root: Path
                 next_status,
                 data["note"],
                 data["matched_file_count"],
+                data["matched_total_size_bytes"],
                 data["delete_candidate_count"],
                 data["last_scan_at"],
                 now,
@@ -578,10 +613,10 @@ def upsert_video(conn: sqlite3.Connection, source_output: str, source_root: Path
         """
         INSERT INTO videos (
             video_code, video_name, video_stem, source_output, channel_code, category_code, topic_code, topic_dir,
-            backup_dir, video_mtime, status, note, matched_file_count, delete_candidate_count, is_present,
+            backup_dir, video_mtime, status, note, matched_file_count, matched_total_size_bytes, delete_candidate_count, is_present,
             last_scan_at, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scanned', ?, ?, ?, 1, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scanned', ?, ?, ?, ?, 1, ?, ?, ?)
         """,
         (
             data["video_code"],
@@ -596,6 +631,7 @@ def upsert_video(conn: sqlite3.Connection, source_output: str, source_root: Path
             data["video_mtime"],
             data["note"],
             data["matched_file_count"],
+            data["matched_total_size_bytes"],
             data["delete_candidate_count"],
             data["last_scan_at"],
             now,
@@ -630,7 +666,8 @@ def replace_video_files(conn: sqlite3.Connection, video_id: int, matches: Sequen
     conn.commit()
 
 
-def upsert_issue(conn: sqlite3.Connection, issue_type: str, path: str, related_video_id: Optional[int], message: str, scan_time: str, source_root: Path) -> int:
+def upsert_issue(conn: sqlite3.Connection, issue_type: str, path: str, related_video_id: Optional[int],
+                 message: str, impact_size_bytes: int, scan_time: str, source_root: Path) -> int:
     now = now_iso()
     path_obj = Path(path)
     logical_path = logical_rel_path(path_obj, source_root)
@@ -646,10 +683,10 @@ def upsert_issue(conn: sqlite3.Connection, issue_type: str, path: str, related_v
         conn.execute(
             """
             UPDATE issues
-            SET path = ?, related_video_id = ?, message = ?, status = ?, is_present = 1, last_scan_at = ?, updated_at = ?
+            SET path = ?, related_video_id = ?, message = ?, impact_size_bytes = ?, status = ?, is_present = 1, last_scan_at = ?, updated_at = ?
             WHERE id = ?
             """,
-            (path, related_video_id, message, next_status, scan_time, now, existing["id"]),
+            (path, related_video_id, message, impact_size_bytes, next_status, scan_time, now, existing["id"]),
         )
         duplicate_ids = [int(row["id"]) for row in matching_rows if int(row["id"]) != int(existing["id"])]
         if duplicate_ids:
@@ -660,11 +697,11 @@ def upsert_issue(conn: sqlite3.Connection, issue_type: str, path: str, related_v
     cursor = conn.execute(
         """
         INSERT INTO issues (
-            issue_type, path, related_video_id, message, status, is_present, last_scan_at, created_at, updated_at
+            issue_type, path, related_video_id, message, impact_size_bytes, status, is_present, last_scan_at, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, 'open', 1, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, 'open', 1, ?, ?, ?)
         """,
-        (issue_type, path, related_video_id, message, scan_time, now, now),
+        (issue_type, path, related_video_id, message, impact_size_bytes, scan_time, now, now),
     )
     conn.commit()
     return int(cursor.lastrowid)

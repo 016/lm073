@@ -55,6 +55,7 @@
               <th data-sort-type="text">{{ t('videos.table.topic') }}</th>
               <th data-sort-type="text">{{ t('videos.table.status') }}</th>
               <th data-sort-type="number">{{ t('videos.table.files') }}</th>
+              <th data-sort-type="number">{{ t('videos.table.total_size') }}</th>
               <th data-sort-type="datetime">{{ t('videos.table.mtime') }}</th>
               <th data-sort-type="text">{{ t('videos.table.note') }}</th>
             </tr>
@@ -97,13 +98,14 @@
                 {% endif %}
                 </div>
               </td>
+              <td data-sort-value="{{ video.matched_total_size_bytes }}">{{ format_bytes(video.matched_total_size_bytes) }}</td>
               <td data-sort-value="{{ video.video_mtime or '' }}">{{ video.video_mtime or t('common.none') }}</td>
               <td data-sort-value="{{ video.note or '' }}">{{ video.note or t('common.none') }}</td>
             </tr>
             {% if video.matched_files %}
             <tr class="collapse" id="video-files-{{ video.id }}" data-sort-group="video-{{ video.id }}">
               <td></td>
-              <td colspan="6">
+              <td colspan="7">
                 <div class="py-2 video-files-panel">
                   <div class="video-files-grid">
                   {% for group in video.matched_files %}
@@ -113,6 +115,7 @@
                       {% for item in group["items"] %}
                       <li class="video-file-item">
                         <code class="video-file-code" title="{{ item["full_path"] }}">{{ item["display_path"] }}</code>
+                        <span class="video-file-size">{{ format_bytes(item["size_bytes"]) }}</span>
                       </li>
                       {% endfor %}
                     </ul>
@@ -125,7 +128,7 @@
             {% endif %}
             {% else %}
             <tr data-sort-empty="true">
-              <td colspan="7" class="text-secondary">{{ t('common.no_video_candidates') }}</td>
+              <td colspan="8" class="text-secondary">{{ t('common.no_video_candidates') }}</td>
             </tr>
             {% endfor %}
           </tbody>
