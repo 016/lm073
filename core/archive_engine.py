@@ -43,13 +43,18 @@ def is_ignored_name(name: str) -> bool:
 
 
 def should_skip_directory(dirname: str) -> bool:
-    return dirname.endswith(".fcpbundle") or dirname.endswith("_common")
+    lower_name = dirname.lower()
+    return (
+        lower_name.endswith(".fcpbundle")
+        or (lower_name.startswith("lm") and lower_name.endswith(".common"))
+        or (lower_name.startswith("lm") and lower_name.endswith("_common"))
+    )
 
 
 def extract_numeric_code(stem: str) -> Optional[List[str]]:
     import re
 
-    match = re.match(r"^(\d+(?:_\d+)+)", stem)
+    match = re.match(r"^(?:lm)?(\d+(?:_\d+)+)", stem, re.IGNORECASE)
     if not match:
         return None
     return match.group(1).split("_")
@@ -293,7 +298,6 @@ def scan_to_database(conn: sqlite3.Connection, settings: Dict[str, object]) -> D
 
             if any(path.stem.startswith(prefix) for prefix in skip_prefixes):
                 continue
-
             code_parts = extract_numeric_code(path.stem)
             if not code_parts:
                 anomaly_count += 1
