@@ -78,10 +78,10 @@ def should_skip_path(path: Path, skip_roots: Sequence[Path]) -> bool:
 def extract_numeric_code(stem: str) -> Optional[List[str]]:
     import re
 
-    match = re.match(r"^(?:lm)?(\d+(?:_\d+)+)", stem, re.IGNORECASE)
+    match = re.match(r"^(?:lm)?(\d+(?:[._]\d+)+)", stem, re.IGNORECASE)
     if not match:
         return None
-    return match.group(1).split("_")
+    return re.split(r"[._]", match.group(1))
 
 
 def path_with_lm(code_parts: Sequence[str], take: int) -> str:
