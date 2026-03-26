@@ -49,13 +49,13 @@
           </div>
           {% endif %}
           <div class="app-toolbar ms-lg-auto">
-            <div class="btn-group btn-group-sm app-lang-switch" role="group" aria-label="language switch">
-              <a class="btn {% if current_lang == 'zh' %}btn-dark{% else %}btn-outline-secondary{% endif %}" href="{{ url_for('auth.set_language', lang='zh', next=request_path) }}">{{ t('nav.lang.zh') }}</a>
-              <a class="btn {% if current_lang == 'en' %}btn-dark{% else %}btn-outline-secondary{% endif %}" href="{{ url_for('auth.set_language', lang='en', next=request_path) }}">{{ t('nav.lang.en') }}</a>
+            <div class="app-lang-switch" role="group" aria-label="language switch">
+              <a class="app-toolbar__segment {% if current_lang == 'zh' %}is-active{% endif %}" {% if current_lang == 'zh' %}aria-current="true"{% endif %} href="{{ url_for('auth.set_language', lang='zh', next=request_path) }}">{{ t('nav.lang.zh') }}</a>
+              <a class="app-toolbar__segment {% if current_lang == 'en' %}is-active{% endif %}" {% if current_lang == 'en' %}aria-current="true"{% endif %} href="{{ url_for('auth.set_language', lang='en', next=request_path) }}">{{ t('nav.lang.en') }}</a>
             </div>
             {% if session.get('authenticated') %}
-            <form method="post" action="{{ url_for('auth.logout') }}">
-              <button class="btn btn-outline-secondary btn-sm app-toolbar__button" type="submit">{{ t('nav.logout') }}</button>
+            <form method="post" action="{{ url_for('auth.logout') }}" class="app-toolbar__form">
+              <button class="app-toolbar__action" type="submit">{{ t('nav.logout') }}</button>
             </form>
             {% endif %}
           </div>
