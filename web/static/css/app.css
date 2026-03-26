@@ -1,17 +1,17 @@
 :root {
-  --app-bg: #e6ebf2;
-  --app-surface: #f7f9fc;
-  --app-surface-soft: #f1f4f8;
-  --app-nav: rgba(241, 244, 248, 0.92);
-  --app-border: #d7dee7;
+  --app-bg: #dde4ec;
+  --app-surface: #f1f5fa;
+  --app-surface-soft: #e8eef5;
+  --app-nav: rgba(232, 238, 245, 0.94);
+  --app-border: #cdd6e1;
   --app-text: #1f2937;
-  --app-text-muted: #66758a;
-  --app-code-bg: #eef3f8;
-  --app-shadow: 0 14px 32px rgba(15, 23, 42, 0.06);
+  --app-text-muted: #5f6f85;
+  --app-code-bg: #e6edf5;
+  --app-shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
 }
 
 body.app-shell {
-  background: linear-gradient(180deg, #edf1f6 0%, var(--app-bg) 100%);
+  background: linear-gradient(180deg, #e6ecf3 0%, var(--app-bg) 100%);
   color: var(--app-text);
   min-height: 100vh;
 }
@@ -60,28 +60,28 @@ body.app-shell {
 
 .card .table-responsive {
   margin-top: 0.25rem;
-  border: 1px solid #dde4ec;
+  border: 1px solid #d2dbe6;
   border-radius: 14px;
-  background: linear-gradient(180deg, #f4f7fb 0%, #eef3f8 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  background: linear-gradient(180deg, #edf2f7 0%, #e6edf5 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
   overflow: hidden;
 }
 
 .table {
   --bs-table-bg: transparent;
-  --bs-table-striped-bg: rgba(239, 243, 248, 0.72);
-  --bs-table-hover-bg: rgba(228, 235, 243, 0.82);
-  --bs-table-border-color: #d7dee7;
+  --bs-table-striped-bg: rgba(230, 237, 245, 0.82);
+  --bs-table-hover-bg: rgba(220, 228, 238, 0.9);
+  --bs-table-border-color: #d0d9e4;
   margin-bottom: 0;
 }
 
 .table > :not(caption) > * > * {
-  border-bottom-color: rgba(215, 222, 231, 0.9);
+  border-bottom-color: rgba(208, 217, 228, 0.95);
 }
 
 .table thead th {
-  background: rgba(231, 237, 245, 0.88);
-  color: #5b697c;
+  background: rgba(223, 231, 241, 0.92);
+  color: #526175;
 }
 
 .table tbody td {
@@ -106,7 +106,7 @@ body.app-shell {
 }
 
 .video-file-group {
-  background: #fbfcfe;
+  background: #f4f7fb;
   border: 1px solid var(--app-border);
   border-radius: 12px;
   padding: 10px 12px;
@@ -186,8 +186,8 @@ body.app-shell {
 
 .status-neutral {
   color: #475569;
-  background: #f2f5f8;
-  border-color: #cfd8e3;
+  background: #e9eef4;
+  border-color: #c7d2de;
 }
 
 .status-pending {
@@ -204,8 +204,8 @@ body.app-shell {
 
 .status-ignored {
   color: #475569;
-  background: #f2f5f8;
-  border-color: #cfd8e3;
+  background: #e9eef4;
+  border-color: #c7d2de;
 }
 
 .status-archived {
