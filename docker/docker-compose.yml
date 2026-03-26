@@ -1,0 +1,15 @@
+services:
+  fcp-archive-web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: fcp-archive-web
+    restart: unless-stopped
+    ports:
+      - "18080:18080"
+    command: ["gunicorn", "--bind", "0.0.0.0:18080", "wsgi:app"]
+    volumes:
+      - ../config/app.json:/app/config/app.json:ro
+      - ../runtime:/app/runtime
+      - /volume1/FCP:/nas/FCP
+      - /volume1/ee_backup:/nas/ee_backup

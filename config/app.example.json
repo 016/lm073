@@ -1,0 +1,34 @@
+{
+  "app_host": "0.0.0.0",
+  "app_port": 18080,
+  "database_path": "/app/runtime/db/app.db",
+  "source_root": "/nas/FCP/eeTable 2024",
+  "backup_root": "/nas/ee_backup/FCP_backup",
+  "archive_password": "dp_1234",
+  "min_age_days": 14,
+  "scan_interval_hours": 2,
+  "skip_prefixes": [
+    "_"
+  ],
+  "video_extensions": [
+    ".mp4",
+    ".mov",
+    ".m4v",
+    ".mkv"
+  ],
+  "subtitle_extensions": [
+    ".srt",
+    ".ass",
+    ".vtt"
+  ],
+  "cover_extensions": [
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".webp"
+  ],
+  "auth": {
+    "secret_key": "replace-with-a-random-secret-key",
+    "password_hash": "pbkdf2_sha256$390000$replace_me$replace_me"
+  }
+}

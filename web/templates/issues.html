@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('issues.page_title') }} | {{ t('app.title_en') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-1">{{ t('issues.page_title') }}</h1>
+    <p class="text-secondary mb-0">{{ t('issues.subtitle') }}</p>
+  </div>
+  <div class="d-flex flex-column align-items-end gap-2">
+    <form method="get" class="d-flex gap-2 align-items-center">
+      <input class="form-control form-control-sm toolbar-search-input" type="search" name="search" placeholder="{{ t('issues.search_placeholder') }}" value="{{ current_search }}">
+      <select class="form-select form-select-sm" name="issue_type">
+        <option value="">{{ t('common.type_all') }}</option>
+        {% for item in ['anomaly', 'psd', 'other'] %}
+        <option value="{{ item }}" {% if current_issue_type == item %}selected{% endif %}>{{ issue_type_text(item) }}</option>
+        {% endfor %}
+      </select>
+      <select class="form-select form-select-sm" name="status" onchange="this.form.submit()">
+        <option value="">{{ t('common.status_all') }}</option>
+        {% for item in ['open', 'approved_delete', 'ignored', 'deleted', 'failed'] %}
+        <option value="{{ item }}" {% if current_status == item %}selected{% endif %}>{{ status_text(item) }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-outline-secondary btn-sm toolbar-submit-btn" type="submit">{{ t('common.search') }}</button>
+    </form>
+    <div class="d-flex flex-wrap justify-content-end gap-2">
+      {% for value, label_key in status_buttons %}
+      {% set meta = status_meta(value) %}
+      <a
+        class="btn btn-sm status-filter-btn status-{{ meta.theme }} {% if current_status == value or (not current_status and not value) %}is-active{% endif %}"
+        href="{{ url_for('main.issues', issue_type=current_issue_type or None, status=value or None, search=current_search or None) }}"
+      >
+        <span class="status-icon" aria-hidden="true">{{ meta.icon }}</span>
+        <span>{{ t(label_key) }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<form method="post" action="{{ url_for('main.update_issues') }}" id="issues-form">
+  <input type="hidden" name="current_issue_type" value="{{ current_issue_type or '' }}">
+  <input type="hidden" name="current_status" value="{{ current_status or '' }}">
+  <input type="hidden" name="current_search" value="{{ current_search or '' }}">
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <div class="d-flex gap-2 mb-3">
+        <button class="btn btn-dark btn-sm" type="submit" name="target_status" value="approved_delete" data-revert-target="approved_delete">{{ t('issues.action.approve_delete') }}</button>
+        <button class="btn btn-outline-secondary btn-sm" type="submit" name="target_status" value="ignored" data-revert-target="ignored">{{ t('issues.action.ignore') }}</button>
+        <button class="btn btn-outline-secondary btn-sm" type="submit" name="target_status" value="open" data-revert-target="open">{{ t('issues.action.reset') }}</button>
+        <button class="btn btn-outline-danger btn-sm ms-auto" type="submit" formaction="{{ url_for('main.delete_issues') }}" formmethod="post" onclick="return confirm({{ t('confirm.delete_issues')|tojson }});">{{ t('issues.action.delete') }}</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th><input type="checkbox" onclick="document.querySelectorAll('.js-issue').forEach(el => el.checked = this.checked)"></th>
+              <th>{{ t('issues.table.type') }}</th>
+              <th>{{ t('issues.table.status') }}</th>
+              <th>{{ t('issues.table.path') }}</th>
+              <th>{{ t('issues.table.message') }}</th>
+              <th>{{ t('issues.table.video') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for issue in issues %}
+            <tr>
+              <td><input class="form-check-input js-issue" type="checkbox" name="issue_ids" value="{{ issue.id }}" data-status="{{ issue.status }}"></td>
+              <td><span class="badge text-bg-light">{{ issue_type_text(issue.issue_type) }}</span></td>
+              {% set issue_status = status_meta(issue.status) %}
+              <td>
+                <span class="status-chip status-{{ issue_status.theme }}">
+                  <span class="status-icon" aria-hidden="true">{{ issue_status.icon }}</span>
+                  <span>{{ issue_status.label }}</span>
+                </span>
+              </td>
+              <td class="small">{{ issue.path }}</td>
+              <td>{{ issue.message }}</td>
+              <td>{{ issue.video_name or t('common.none') }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="6" class="text-secondary">{{ t('common.no_issues') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</form>
+<script>
+  (() => {
+    const form = document.getElementById("issues-form");
+    if (!form) return;
+    form.querySelectorAll("button[data-revert-target]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        const target = button.getAttribute("data-revert-target");
+        const selected = [...form.querySelectorAll(".js-issue:checked")];
+        if (!selected.length) return;
+        const hasDeleted = selected.some((item) => item.dataset.status === "deleted");
+        const isDangerous = hasDeleted && ["open", "approved_delete", "ignored"].includes(target);
+        if (!isDangerous) return;
+        const ok = window.confirm({{ t('confirm.revert_deleted_issues')|tojson }});
+        if (!ok) {
+          event.preventDefault();
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}

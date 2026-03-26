@@ -1,0 +1,34 @@
+{
+  "app_host": "0.0.0.0",
+  "app_port": 18080,
+  "database_path": "${PROJECT_ROOT}/fixtures/db/fixture.db",
+  "source_root": "${PROJECT_ROOT}/fixtures/source",
+  "backup_root": "${PROJECT_ROOT}/fixtures/backup",
+  "archive_password": "dp_1234",
+  "min_age_days": 14,
+  "scan_interval_hours": 2,
+  "skip_prefixes": [
+    "_"
+  ],
+  "video_extensions": [
+    ".mp4",
+    ".mov",
+    ".m4v",
+    ".mkv"
+  ],
+  "subtitle_extensions": [
+    ".srt",
+    ".ass",
+    ".vtt"
+  ],
+  "cover_extensions": [
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".webp"
+  ],
+  "auth": {
+    "secret_key": "3a8c2662cee5c2b7fefd5e55fd6161ad61f54ee2158cc32e74356e77504bd4d2",
+    "password_hash": "pbkdf2_sha256$390000$3318919c605cc176c7a6fed05d27b58e$c5d72ed70d1e6bbde7a3ff7933f44519ce40fc221b73775aa1ee5ba8278d828d"
+  }
+}

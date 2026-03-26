@@ -1,0 +1,196 @@
+body.app-shell {
+  background: #f4f5f7;
+  color: #1f2937;
+  min-height: 100vh;
+}
+
+.navbar-brand {
+  letter-spacing: 0.02em;
+}
+
+.metric-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  padding: 18px 18px 16px;
+  min-height: 116px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.04);
+}
+
+.metric-label {
+  color: #6b7280;
+  font-size: 0.92rem;
+  margin-bottom: 12px;
+}
+
+.metric-value {
+  font-size: 2rem;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.login-panel {
+  max-width: 440px;
+  padding-top: 10vh;
+}
+
+.table td,
+.table th {
+  vertical-align: middle;
+}
+
+.card {
+  border-radius: 18px;
+}
+
+.video-files-panel {
+  padding-right: 8px;
+}
+
+.video-files-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.video-file-group {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.video-file-group__title {
+  color: #374151;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  margin-bottom: 8px;
+}
+
+.video-file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.video-file-item + .video-file-item {
+  margin-top: 6px;
+}
+
+.video-file-code {
+  display: block;
+  white-space: normal;
+  word-break: break-word;
+  font-size: 0.77rem;
+  line-height: 1.45;
+  color: #334155;
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.toolbar-submit-btn {
+  align-self: center;
+  height: auto;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  white-space: nowrap;
+}
+
+.toolbar-search-input {
+  min-width: 20rem;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.28rem 0.62rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  border: 1px solid transparent;
+}
+
+.status-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  text-align: center;
+  font-size: 0.82em;
+  line-height: 1;
+}
+
+.status-neutral {
+  color: #475569;
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.status-pending {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.status-approved {
+  color: #166534;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.status-ignored {
+  color: #475569;
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.status-archived {
+  color: #0f766e;
+  background: #ecfeff;
+  border-color: #99f6e4;
+}
+
+.status-warning {
+  color: #b45309;
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.status-failed {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.status-filter-btn:not(.is-active) {
+  background: transparent;
+}
+
+.status-filter-btn.is-active.status-neutral,
+.status-filter-btn.is-active.status-pending,
+.status-filter-btn.is-active.status-approved,
+.status-filter-btn.is-active.status-ignored,
+.status-filter-btn.is-active.status-archived,
+.status-filter-btn.is-active.status-warning,
+.status-filter-btn.is-active.status-failed {
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.03);
+}
+
+@media (max-width: 768px) {
+  .toolbar-search-input {
+    min-width: 0;
+  }
+}

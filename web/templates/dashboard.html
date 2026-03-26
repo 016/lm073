@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('dashboard.page_title') }} | {{ t('app.title_en') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-1">{{ t('dashboard.page_title') }}</h1>
+    <p class="text-secondary mb-0">{{ t('dashboard.subtitle') }}</p>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-2">
+    <div class="metric-card">
+      <div class="metric-label">{{ t('dashboard.metric.video_scanned') }}</div>
+      <div class="metric-value">{{ stats.video_scanned }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="metric-card">
+      <div class="metric-label">{{ t('dashboard.metric.video_approved') }}</div>
+      <div class="metric-value">{{ stats.video_approved }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="metric-card">
+      <div class="metric-label">{{ t('dashboard.metric.video_archived') }}</div>
+      <div class="metric-value">{{ stats.video_archived }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="metric-card">
+      <div class="metric-label">{{ t('dashboard.metric.issue_psd_pending') }}</div>
+      <div class="metric-value">{{ stats.issue_psd_pending }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="metric-card">
+      <div class="metric-label">{{ t('dashboard.metric.issue_anomaly_open') }}</div>
+      <div class="metric-value">{{ stats.issue_anomaly_open }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="metric-card">
+      <div class="metric-label">{{ t('dashboard.metric.job_failed') }}</div>
+      <div class="metric-value">{{ stats.job_failed }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h5 mb-0">{{ t('dashboard.recent_jobs') }}</h2>
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.jobs') }}">{{ t('common.view_all') }}</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>{{ t('jobs.table.type') }}</th>
+            <th>{{ t('jobs.table.status') }}</th>
+            <th>{{ t('jobs.table.started_at') }}</th>
+            <th>{{ t('jobs.table.finished_at') }}</th>
+            <th>{{ t('jobs.table.summary') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in jobs %}
+          <tr>
+            <td>{{ job.id }}</td>
+            <td>{{ job_type_text(job.job_type) }}</td>
+            {% set job_status = status_meta(job.status) %}
+            <td>
+              <span class="status-chip status-{{ job_status.theme }}">
+                <span class="status-icon" aria-hidden="true">{{ job_status.icon }}</span>
+                <span>{{ job_status.label }}</span>
+              </span>
+            </td>
+            <td>{{ job.started_at or t('common.none') }}</td>
+            <td>{{ job.finished_at or t('common.none') }}</td>
+            <td><code>{{ job.summary }}</code></td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-secondary">{{ t('common.no_tasks') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
