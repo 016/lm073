@@ -74,16 +74,16 @@
   </section>
 
   <section class="card border-0 shadow-sm dashboard-table-card">
-    <div class="card-body dashboard-table-card__body">
-      <div class="dashboard-panel__header">
+    <div class="dashboard-table-card__title">
+      <div class="dashboard-table-card__title-main">
         <div>
-          <span class="dashboard-panel__eyebrow">{{ t('nav.jobs') }}</span>
           <h2 class="dashboard-panel__title">{{ t('dashboard.recent_jobs') }}</h2>
           <p class="dashboard-panel__subtitle">{{ t('jobs.subtitle') }}</p>
         </div>
         <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.jobs') }}">{{ t('common.view_all') }}</a>
       </div>
-
+    </div>
+    <div class="card-body dashboard-table-card__body">
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
           <thead>
