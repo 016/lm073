@@ -8,31 +8,61 @@
     <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
   </head>
   <body class="app-shell">
-    <nav class="navbar navbar-expand-lg border-bottom bg-white">
+    {% set endpoint = request.endpoint or '' %}
+    {% set current_page_label = t('app.title_en') %}
+    {% set current_page_hint = t('app.brand_short') %}
+    {% if endpoint == 'main.dashboard' %}
+      {% set current_page_label = t('dashboard.page_title') %}
+      {% set current_page_hint = t('dashboard.subtitle') %}
+    {% elif endpoint == 'main.videos' %}
+      {% set current_page_label = t('videos.page_title') %}
+      {% set current_page_hint = t('videos.subtitle') %}
+    {% elif endpoint == 'main.issues' %}
+      {% set current_page_label = t('issues.page_title') %}
+      {% set current_page_hint = t('issues.subtitle') %}
+    {% elif endpoint == 'main.jobs' %}
+      {% set current_page_label = t('jobs.page_title') %}
+      {% set current_page_hint = t('jobs.subtitle') %}
+    {% elif endpoint == 'auth.login' %}
+      {% set current_page_label = t('login.page_title') %}
+      {% set current_page_hint = t('login.subtitle') %}
+    {% endif %}
+    <nav class="navbar navbar-expand-lg app-navbar">
       <div class="container-fluid px-4">
-        <a class="navbar-brand fw-semibold" href="{{ url_for('main.dashboard') if session.get('authenticated') else url_for('auth.login') }}">{{ t('app.brand_short') }}</a>
-        <div class="d-flex align-items-center gap-2 ms-auto order-lg-3">
-          <div class="btn-group btn-group-sm" role="group" aria-label="language switch">
-            <a class="btn {% if current_lang == 'zh' %}btn-dark{% else %}btn-outline-secondary{% endif %}" href="{{ url_for('auth.set_language', lang='zh', next=request_path) }}">{{ t('nav.lang.zh') }}</a>
-            <a class="btn {% if current_lang == 'en' %}btn-dark{% else %}btn-outline-secondary{% endif %}" href="{{ url_for('auth.set_language', lang='en', next=request_path) }}">{{ t('nav.lang.en') }}</a>
-          </div>
+        <a class="navbar-brand app-brand" href="{{ url_for('main.dashboard') if session.get('authenticated') else url_for('auth.login') }}">
+          <span class="app-brand__mark">VA</span>
+          <span class="app-brand__copy">
+            <span class="app-brand__title">{{ t('app.brand_short') }}</span>
+            <span class="app-brand__subtitle">{{ t('app.title_en') }}</span>
+          </span>
+        </a>
+        <button class="navbar-toggler app-navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#appNavbar" aria-controls="appNavbar" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse app-navbar__collapse" id="appNavbar">
           {% if session.get('authenticated') %}
-          <form method="post" action="{{ url_for('auth.logout') }}">
-            <button class="btn btn-outline-secondary btn-sm" type="submit">{{ t('nav.logout') }}</button>
-          </form>
+          <div class="navbar-nav app-nav mx-lg-auto">
+            <a class="nav-link app-nav__link {% if endpoint == 'main.dashboard' %}is-active{% endif %}" href="{{ url_for('main.dashboard') }}">{{ t('nav.dashboard') }}</a>
+            <a class="nav-link app-nav__link {% if endpoint == 'main.videos' %}is-active{% endif %}" href="{{ url_for('main.videos') }}">{{ t('nav.videos') }}</a>
+            <a class="nav-link app-nav__link {% if endpoint == 'main.issues' %}is-active{% endif %}" href="{{ url_for('main.issues') }}">{{ t('nav.issues') }}</a>
+            <a class="nav-link app-nav__link {% if endpoint == 'main.jobs' %}is-active{% endif %}" href="{{ url_for('main.jobs') }}">{{ t('nav.jobs') }}</a>
+          </div>
           {% endif %}
+          <div class="app-toolbar ms-lg-auto">
+            <div class="btn-group btn-group-sm app-lang-switch" role="group" aria-label="language switch">
+              <a class="btn {% if current_lang == 'zh' %}btn-dark{% else %}btn-outline-secondary{% endif %}" href="{{ url_for('auth.set_language', lang='zh', next=request_path) }}">{{ t('nav.lang.zh') }}</a>
+              <a class="btn {% if current_lang == 'en' %}btn-dark{% else %}btn-outline-secondary{% endif %}" href="{{ url_for('auth.set_language', lang='en', next=request_path) }}">{{ t('nav.lang.en') }}</a>
+            </div>
+            {% if session.get('authenticated') %}
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <button class="btn btn-outline-secondary btn-sm app-toolbar__button" type="submit">{{ t('nav.logout') }}</button>
+            </form>
+            {% endif %}
+          </div>
         </div>
-        {% if session.get('authenticated') %}
-        <div class="navbar-nav me-auto">
-          <a class="nav-link" href="{{ url_for('main.dashboard') }}">{{ t('nav.dashboard') }}</a>
-          <a class="nav-link" href="{{ url_for('main.videos') }}">{{ t('nav.videos') }}</a>
-          <a class="nav-link" href="{{ url_for('main.issues') }}">{{ t('nav.issues') }}</a>
-          <a class="nav-link" href="{{ url_for('main.jobs') }}">{{ t('nav.jobs') }}</a>
-        </div>
-        {% endif %}
       </div>
     </nav>
-    <main class="container-fluid px-4 py-4">
+    <main class="app-main container-fluid px-4 py-4">
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
           {% for category, message in messages %}
@@ -45,6 +75,26 @@
       {% endwith %}
       {% block content %}{% endblock %}
     </main>
+    <footer class="app-footer">
+      <div class="container-fluid px-4">
+        <div class="app-footer__bar">
+          <div class="app-footer__section app-footer__section--brand">
+            <span class="app-footer__eyebrow">{{ t('footer.console') }}</span>
+            <span class="app-footer__title">{{ t('app.title_en') }}</span>
+          </div>
+          <div class="app-footer__section app-footer__section--page">
+            <span class="app-footer__label">{{ t('footer.page_label') }}</span>
+            <span class="app-footer__page">{{ current_page_label }}</span>
+            <span class="app-footer__hint">{{ current_page_hint }}</span>
+          </div>
+          <div class="app-footer__section app-footer__section--meta">
+            <span class="app-footer__meta-item">{{ t('app.brand_short') }}</span>
+            <span class="app-footer__meta-dot" aria-hidden="true"></span>
+            <span class="app-footer__meta-item">{{ t('nav.lang.zh') if current_lang == 'zh' else t('nav.lang.en') }}</span>
+          </div>
+        </div>
+      </div>
+    </footer>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   </body>
 </html>
