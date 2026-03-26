@@ -18,7 +18,6 @@ SUBTITLE_EXTENSIONS = {".srt", ".ass", ".vtt"}
 COVER_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 PSD_EXTENSIONS = {".psd"}
 APPLE_JUNK_NAMES = {".DS_Store"}
-DEFAULT_SKIP_PREFIXES = ("_",)
 
 
 @dataclass
@@ -49,6 +48,31 @@ def should_skip_directory(dirname: str) -> bool:
         or (lower_name.startswith("lm") and lower_name.endswith(".common"))
         or (lower_name.startswith("lm") and lower_name.endswith("_common"))
     )
+
+
+def resolve_scan_skip_paths(settings: Dict[str, object], source_root: Path) -> Tuple[Path, ...]:
+    project_root = Path(str(settings.get("project_root", source_root.parent)))
+    skip_roots: List[Path] = []
+    for raw_path in settings.get("scan_skip_paths", []):
+        if not isinstance(raw_path, str) or not raw_path.strip():
+            continue
+        expanded = os.path.expandvars(raw_path.replace("${PROJECT_ROOT}", str(project_root)))
+        path = Path(expanded)
+        if not path.is_absolute():
+            path = source_root / path
+        skip_roots.append(path.resolve())
+    return tuple(sorted(set(skip_roots)))
+
+
+def should_skip_path(path: Path, skip_roots: Sequence[Path]) -> bool:
+    resolved = path.resolve()
+    for root in skip_roots:
+        try:
+            resolved.relative_to(root)
+            return True
+        except ValueError:
+            continue
+    return False
 
 
 def extract_numeric_code(stem: str) -> Optional[List[str]]:
@@ -112,14 +136,23 @@ def get_output_anchor(path: Path, stop_root: Path) -> Optional[Path]:
 
 
 def collect_matching_files(root: Path, extensions: Iterable[str], suffix_code: str,
-                           dotted_code: str, underscored_code: str, file_type: str) -> List[Tuple[str, str]]:
+                           dotted_code: str, underscored_code: str, file_type: str,
+                           skip_roots: Sequence[Path]) -> List[Tuple[str, str]]:
     if not root.exists():
         return []
     matches: List[Tuple[str, str]] = []
     extensions_set = {ext.lower() for ext in extensions}
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [name for name in dirnames if not should_skip_directory(name) and not is_ignored_name(name)]
         current_dir = Path(dirpath)
+        if should_skip_path(current_dir, skip_roots):
+            dirnames[:] = []
+            continue
+        dirnames[:] = [
+            name for name in dirnames
+            if not should_skip_directory(name)
+            and not is_ignored_name(name)
+            and not should_skip_path(current_dir / name, skip_roots)
+        ]
         rel_dir = str(current_dir.relative_to(root)).replace("\\", "/")
         for filename in filenames:
             if is_ignored_name(filename):
@@ -153,7 +186,8 @@ def build_backup_dir(settings: Dict[str, object], candidate_time: datetime, chan
     return result / video_stem
 
 
-def gather_related_files(settings: Dict[str, object], candidate_path: Path, topic_dir: Path) -> Tuple[List[Tuple[str, str]], List[str]]:
+def gather_related_files(settings: Dict[str, object], candidate_path: Path, topic_dir: Path,
+                         skip_roots: Sequence[Path]) -> Tuple[List[Tuple[str, str]], List[str]]:
     code_parts = extract_numeric_code(candidate_path.stem)
     if not code_parts:
         return [], []
@@ -167,11 +201,11 @@ def gather_related_files(settings: Dict[str, object], candidate_path: Path, topi
 
     matches: List[Tuple[str, str]] = [(str(candidate_path), "output")]
     for root in [topic_dir / "cover", topic_dir / "pic" / "cover"]:
-        matches.extend(collect_matching_files(root, cover_extensions, suffix_code, dotted_code, underscored_code, "cover"))
+        matches.extend(collect_matching_files(root, cover_extensions, suffix_code, dotted_code, underscored_code, "cover", skip_roots))
     for root in [topic_dir / "subtitle"]:
-        matches.extend(collect_matching_files(root, subtitle_extensions, suffix_code, dotted_code, underscored_code, "subtitle"))
+        matches.extend(collect_matching_files(root, subtitle_extensions, suffix_code, dotted_code, underscored_code, "subtitle", skip_roots))
     for root in [topic_dir / "resource" / "video", topic_dir / "resource" / "pic", topic_dir / "video"]:
-        matches.extend(collect_matching_files(root, video_extensions | cover_extensions, suffix_code, dotted_code, underscored_code, "resource"))
+        matches.extend(collect_matching_files(root, video_extensions | cover_extensions, suffix_code, dotted_code, underscored_code, "resource", skip_roots))
 
     unique_matches = sorted(set(matches))
     delete_candidates = sorted({path for path, _ in unique_matches})
@@ -267,7 +301,8 @@ def scan_to_database(conn: sqlite3.Connection, settings: Dict[str, object]) -> D
     now = datetime.now().astimezone()
     threshold = now - timedelta(days=int(settings["min_age_days"]))
     scan_time = now_iso()
-    skip_prefixes = tuple(settings.get("skip_prefixes", list(DEFAULT_SKIP_PREFIXES)))
+    skip_roots = resolve_scan_skip_paths(settings, source_root)
+    video_skip_prefixes = tuple(settings.get("video_skip_prefixes", []))
     video_extensions = {ext.lower() for ext in settings.get("video_extensions", list(VIDEO_EXTENSIONS))}
 
     conn.execute("UPDATE videos SET is_present = 0")
@@ -279,8 +314,16 @@ def scan_to_database(conn: sqlite3.Connection, settings: Dict[str, object]) -> D
     psd_count = 0
 
     for dirpath, dirnames, filenames in os.walk(source_root):
-        dirnames[:] = [name for name in dirnames if not should_skip_directory(name) and not is_ignored_name(name)]
         current_dir = Path(dirpath)
+        if should_skip_path(current_dir, skip_roots):
+            dirnames[:] = []
+            continue
+        dirnames[:] = [
+            name for name in dirnames
+            if not should_skip_directory(name)
+            and not is_ignored_name(name)
+            and not should_skip_path(current_dir / name, skip_roots)
+        ]
         for filename in filenames:
             if is_ignored_name(filename):
                 continue
@@ -296,7 +339,7 @@ def scan_to_database(conn: sqlite3.Connection, settings: Dict[str, object]) -> D
             if output_anchor is None or ext not in video_extensions:
                 continue
 
-            if any(path.stem.startswith(prefix) for prefix in skip_prefixes):
+            if any(path.stem.startswith(prefix) for prefix in video_skip_prefixes):
                 continue
             code_parts = extract_numeric_code(path.stem)
             if not code_parts:
@@ -310,7 +353,7 @@ def scan_to_database(conn: sqlite3.Connection, settings: Dict[str, object]) -> D
 
             topic_dir = output_anchor.parent
             channel_code, category_code, topic_code = determine_topic_codes(topic_dir, code_parts)
-            matches, delete_candidates = gather_related_files(settings, path, topic_dir)
+            matches, delete_candidates = gather_related_files(settings, path, topic_dir, skip_roots)
             note_parts: List[str] = []
             if not any(file_type == "cover" for _, file_type in matches):
                 note_parts.append("未匹配到封面")

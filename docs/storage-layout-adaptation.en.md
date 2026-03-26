@@ -65,7 +65,7 @@ Change these config fields instead:
 Also check:
 
 - `min_age_days`
-- `skip_prefixes`
+- `video_skip_prefixes`
 - `auth.secret_key`
 - `auth.password_hash`
 
