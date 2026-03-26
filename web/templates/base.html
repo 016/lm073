@@ -78,19 +78,16 @@
     <footer class="app-footer">
       <div class="container-fluid px-4">
         <div class="app-footer__bar">
-          <div class="app-footer__section app-footer__section--brand">
-            <span class="app-footer__eyebrow">{{ t('footer.console') }}</span>
-            <span class="app-footer__title">{{ t('app.title_en') }}</span>
+          <div class="app-footer__left">
+            <span class="app-footer__brand">{{ t('app.title_en') }}</span>
+            <span class="app-footer__dot" aria-hidden="true"></span>
+            <span class="app-footer__text">{{ t('footer.console') }}</span>
           </div>
-          <div class="app-footer__section app-footer__section--page">
+          <div class="app-footer__right">
             <span class="app-footer__label">{{ t('footer.page_label') }}</span>
             <span class="app-footer__page">{{ current_page_label }}</span>
+            <span class="app-footer__dot" aria-hidden="true"></span>
             <span class="app-footer__hint">{{ current_page_hint }}</span>
-          </div>
-          <div class="app-footer__section app-footer__section--meta">
-            <span class="app-footer__meta-item">{{ t('app.brand_short') }}</span>
-            <span class="app-footer__meta-dot" aria-hidden="true"></span>
-            <span class="app-footer__meta-item">{{ t('nav.lang.zh') if current_lang == 'zh' else t('nav.lang.en') }}</span>
           </div>
         </div>
       </div>
