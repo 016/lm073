@@ -51,6 +51,7 @@ def get_overview_stats(conn: sqlite3.Connection) -> Dict[str, int]:
         "video_scanned": "SELECT COUNT(*) FROM videos WHERE status = 'scanned' AND is_present = 1",
         "video_approved": "SELECT COUNT(*) FROM videos WHERE status = 'approved' AND is_present = 1",
         "video_archived": "SELECT COUNT(*) FROM videos WHERE status = 'archived'",
+        "issue_open": "SELECT COUNT(*) FROM issues WHERE status = 'open' AND is_present = 1",
         "issue_psd_pending": "SELECT COUNT(*) FROM issues WHERE issue_type = 'psd' AND status = 'approved_delete' AND is_present = 1",
         "issue_anomaly_open": "SELECT COUNT(*) FROM issues WHERE issue_type = 'anomaly' AND is_present = 1",
         "job_failed": "SELECT COUNT(*) FROM jobs WHERE status IN ('failed', 'partial_failed')",

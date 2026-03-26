@@ -8,6 +8,7 @@ from app.auth import auth_bp
 from app.views import main_bp
 from core.db import get_connection, init_database
 from core.i18n import normalize_lang, translate
+from core.repository import get_overview_stats
 from core.settings import load_settings
 
 
@@ -43,6 +44,13 @@ def create_app(config_path: Optional[str] = None) -> Flask:
     @app.context_processor
     def inject_i18n():
         current_lang = getattr(g, "current_lang", normalize_lang(session.get("lang")))
+        nav_counts = {"video_scanned": 0, "issue_open": 0}
+        if session.get("authenticated") and hasattr(g, "db"):
+            stats = get_overview_stats(g.db)
+            nav_counts = {
+                "video_scanned": int(stats.get("video_scanned", 0)),
+                "issue_open": int(stats.get("issue_open", 0)),
+            }
 
         def t(key: str, default: Optional[str] = None, **kwargs) -> str:
             return translate(current_lang, key, default=default, **kwargs)
@@ -102,6 +110,7 @@ def create_app(config_path: Optional[str] = None) -> Flask:
             "job_type_text": job_type_text,
             "file_type_text": file_type_text,
             "request_path": request.full_path.rstrip("?"),
+            "nav_counts": nav_counts,
         }
 
     app.register_blueprint(auth_bp)

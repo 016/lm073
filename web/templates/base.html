@@ -43,8 +43,14 @@
           {% if session.get('authenticated') %}
           <div class="navbar-nav app-nav mx-lg-auto">
             <a class="nav-link app-nav__link {% if endpoint == 'main.dashboard' %}is-active{% endif %}" href="{{ url_for('main.dashboard') }}">{{ t('nav.dashboard') }}</a>
-            <a class="nav-link app-nav__link {% if endpoint == 'main.videos' %}is-active{% endif %}" href="{{ url_for('main.videos') }}">{{ t('nav.videos') }}</a>
-            <a class="nav-link app-nav__link {% if endpoint == 'main.issues' %}is-active{% endif %}" href="{{ url_for('main.issues') }}">{{ t('nav.issues') }}</a>
+            <a class="nav-link app-nav__link app-nav__link--with-badge {% if endpoint == 'main.videos' %}is-active{% endif %}" href="{{ url_for('main.videos') }}">
+              <span>{{ t('nav.videos') }}</span>
+              <span class="app-nav__badge">{{ nav_counts.video_scanned }}</span>
+            </a>
+            <a class="nav-link app-nav__link app-nav__link--with-badge {% if endpoint == 'main.issues' %}is-active{% endif %}" href="{{ url_for('main.issues') }}">
+              <span>{{ t('nav.issues') }}</span>
+              <span class="app-nav__badge">{{ nav_counts.issue_open }}</span>
+            </a>
             <a class="nav-link app-nav__link {% if endpoint == 'main.jobs' %}is-active{% endif %}" href="{{ url_for('main.jobs') }}">{{ t('nav.jobs') }}</a>
           </div>
           {% endif %}
@@ -93,5 +99,81 @@
       </div>
     </footer>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      (() => {
+        const compareValues = (left, right, type) => {
+          if (type === "number") {
+            return (Number(left) || 0) - (Number(right) || 0);
+          }
+          if (type === "datetime") {
+            const leftTime = Date.parse(left);
+            const rightTime = Date.parse(right);
+            if (!Number.isNaN(leftTime) && !Number.isNaN(rightTime)) {
+              return leftTime - rightTime;
+            }
+          }
+          return String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: "base" });
+        };
+
+        document.querySelectorAll("table[data-sortable]").forEach((table) => {
+          const headCells = [...table.querySelectorAll("thead th[data-sort-type]")];
+          const body = table.querySelector("tbody");
+          if (!body || !headCells.length) return;
+
+          headCells.forEach((headCell) => {
+            headCell.classList.add("is-sortable");
+            headCell.tabIndex = 0;
+            headCell.setAttribute("role", "button");
+            headCell.setAttribute("aria-sort", "none");
+
+            const triggerSort = () => {
+              const columnIndex = headCell.cellIndex;
+              const sortType = headCell.dataset.sortType || "text";
+              const nextDirection = headCell.dataset.sortDirection === "asc" ? "desc" : "asc";
+              const rows = [...body.querySelectorAll("tr:not([data-sort-empty])")];
+              if (!rows.length) return;
+
+              const groups = [];
+              rows.forEach((row, index) => {
+                const groupKey = row.dataset.sortGroup || `row-${index}`;
+                const lastGroup = groups[groups.length - 1];
+                if (lastGroup && lastGroup.key === groupKey) {
+                  lastGroup.rows.push(row);
+                  return;
+                }
+                groups.push({ key: groupKey, rows: [row] });
+              });
+
+              groups.sort((leftGroup, rightGroup) => {
+                const leftCell = leftGroup.rows[0].cells[columnIndex];
+                const rightCell = rightGroup.rows[0].cells[columnIndex];
+                const leftValue = leftCell?.dataset.sortValue ?? leftCell?.innerText.trim() ?? "";
+                const rightValue = rightCell?.dataset.sortValue ?? rightCell?.innerText.trim() ?? "";
+                const result = compareValues(leftValue, rightValue, sortType);
+                return nextDirection === "asc" ? result : -result;
+              });
+
+              headCells.forEach((cell) => {
+                cell.dataset.sortDirection = "";
+                cell.setAttribute("aria-sort", "none");
+              });
+              headCell.dataset.sortDirection = nextDirection;
+              headCell.setAttribute("aria-sort", nextDirection === "asc" ? "ascending" : "descending");
+
+              groups.forEach((group) => {
+                group.rows.forEach((row) => body.appendChild(row));
+              });
+            };
+
+            headCell.addEventListener("click", triggerSort);
+            headCell.addEventListener("keydown", (event) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              triggerSort();
+            });
+          });
+        });
+      })();
+    </script>
   </body>
 </html>

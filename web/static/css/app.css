@@ -125,12 +125,38 @@ a {
 }
 
 .app-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  position: relative;
   padding: 0.62rem 0.98rem !important;
   border-radius: 12px;
   color: var(--app-text-soft);
   font-weight: 600;
   letter-spacing: 0.01em;
   transition: all 0.18s ease;
+}
+
+.app-nav__link--with-badge {
+  padding-right: 2.35rem !important;
+}
+
+.app-nav__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 0.28rem;
+  right: 0.42rem;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--app-primary);
+  font-size: 0.74rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .app-nav__link:hover,
@@ -143,6 +169,11 @@ a {
   color: var(--app-text);
   background: rgba(255, 255, 255, 0.92);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(18, 32, 51, 0.06);
+}
+
+.app-nav__link.is-active .app-nav__badge {
+  background: linear-gradient(180deg, #f9fbff 0%, #eaf1ff 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 .app-toolbar {
@@ -392,6 +423,33 @@ a {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+.table thead th.is-sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.table thead th.is-sortable::after {
+  content: "↕";
+  margin-left: 0.42rem;
+  color: var(--app-text-muted);
+  font-size: 0.82rem;
+}
+
+.table thead th[data-sort-direction="asc"]::after {
+  content: "↑";
+  color: var(--app-primary);
+}
+
+.table thead th[data-sort-direction="desc"]::after {
+  content: "↓";
+  color: var(--app-primary);
+}
+
+.table thead th.is-sortable:focus {
+  outline: 2px solid rgba(37, 99, 235, 0.28);
+  outline-offset: -2px;
 }
 
 .table tbody td {

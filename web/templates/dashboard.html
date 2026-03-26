@@ -85,22 +85,22 @@
     </div>
     <div class="card-body dashboard-table-card__body">
       <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
+        <table class="table table-sm align-middle mb-0" data-sortable>
           <thead>
             <tr>
-              <th>ID</th>
-              <th>{{ t('jobs.table.type') }}</th>
-              <th>{{ t('jobs.table.status') }}</th>
-              <th>{{ t('jobs.table.started_at') }}</th>
-              <th>{{ t('jobs.table.finished_at') }}</th>
-              <th>{{ t('jobs.table.summary') }}</th>
+              <th data-sort-type="number">ID</th>
+              <th data-sort-type="text">{{ t('jobs.table.type') }}</th>
+              <th data-sort-type="text">{{ t('jobs.table.status') }}</th>
+              <th data-sort-type="datetime">{{ t('jobs.table.started_at') }}</th>
+              <th data-sort-type="datetime">{{ t('jobs.table.finished_at') }}</th>
+              <th data-sort-type="text">{{ t('jobs.table.summary') }}</th>
             </tr>
           </thead>
           <tbody>
             {% for job in jobs %}
             <tr>
-              <td class="dashboard-table__id">{{ job.id }}</td>
-              <td>{{ job_type_text(job.job_type) }}</td>
+              <td class="dashboard-table__id" data-sort-value="{{ job.id }}">{{ job.id }}</td>
+              <td data-sort-value="{{ job.job_type }}">{{ job_type_text(job.job_type) }}</td>
               {% set job_status = status_meta(job.status) %}
               <td>
                 <span class="status-chip status-{{ job_status.theme }}">
@@ -108,12 +108,12 @@
                   <span>{{ job_status.label }}</span>
                 </span>
               </td>
-              <td>{{ job.started_at or t('common.none') }}</td>
-              <td>{{ job.finished_at or t('common.none') }}</td>
-              <td><code>{{ job.summary }}</code></td>
+              <td data-sort-value="{{ job.started_at or '' }}">{{ job.started_at or t('common.none') }}</td>
+              <td data-sort-value="{{ job.finished_at or '' }}">{{ job.finished_at or t('common.none') }}</td>
+              <td data-sort-value="{{ job.summary|tojson }}"><code>{{ job.summary }}</code></td>
             </tr>
             {% else %}
-            <tr>
+            <tr data-sort-empty="true">
               <td colspan="6" class="text-secondary">{{ t('common.no_tasks') }}</td>
             </tr>
             {% endfor %}

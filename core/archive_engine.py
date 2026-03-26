@@ -402,7 +402,7 @@ def apply_changes(conn: sqlite3.Connection, settings: Dict[str, object]) -> Dict
         "SELECT * FROM videos WHERE status = 'approved' AND is_present = 1 ORDER BY id ASC"
     ).fetchall()
     approved_psd = conn.execute(
-        "SELECT * FROM issues WHERE issue_type = 'psd' AND status = 'approved_delete' AND is_present = 1 ORDER BY id ASC"
+        "SELECT * FROM issues WHERE issue_type = 'psd' AND status = 'approved_delete' ORDER BY id ASC"
     ).fetchall()
 
     success_count = 0
