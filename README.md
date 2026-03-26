@@ -1,51 +1,46 @@
 # Video Production Archive Tool
 
-Video Production Archive Tool is a lightweight web console for archiving videos, subtitles, covers, and creator assets from a NAS.
+Video Production Archive Tool is a lightweight web console for reviewing and archiving finished videos, subtitles, covers, and creator assets stored on a NAS.
 
-`Video Production Archive Tool` 是一个面向 NAS 场景的轻量级 Web 工具，用来管理视频成品与视频创作相关内容的归档。
+`视频创作归档工具` 是一个面向 NAS 场景的轻量级 Web 工具，用来审核并归档视频成品、字幕、封面和创作素材。
 
 [Read in Chinese / 查看中文](README.zh.md)
 
-It is designed for creators who:
+## What This Repo Is For
 
-- edit on a NAS
-- store final videos, subtitles, covers, and source assets in fixed folders
-- want a safer workflow than “run a script and hope nothing goes wrong”
+This project is designed for a simple workflow:
 
-## Features
+- scan NAS folders on a schedule
+- review candidates from a web UI
+- archive approved videos
+- delete approved PSD files
+- keep runtime state in SQLite
 
-- Scan NAS folders on a schedule
-- Review videos in a web UI before archiving
-- Mark PSD files for deletion from the UI
-- Run archive and cleanup tasks through Synology Task Scheduler
-- Store state in SQLite
-- Protect access with a single-password login
+The recommended first deployment is:
 
-## Current Status
+- one Flask container
+- one SQLite database
+- scheduled `scan` and `apply` jobs
+- LAN-only access behind your existing reverse proxy if needed
 
-This repository currently contains the first working project skeleton:
+## Documentation
 
-- Flask + Bootstrap web app
-- SQLite schema
-- login flow
-- scan/apply CLI scripts
-- Docker deployment template
-- Synology-friendly structure
+- [Docker Deployment](docs/docker-deployment.en.md) / [Docker 部署指南](docs/docker-deployment.zh.md)
+- [Docker Fixture Development Workflow](docs/docker-fixture-dev.en.md) / [Docker fixture 开发测试流程](docs/docker-fixture-dev.zh.md)
+- [Storage Layout Adaptation](docs/storage-layout-adaptation.en.md) / [存储结构适配说明](docs/storage-layout-adaptation.zh.md)
 
 ## Quick Start
 
-### Local Development
+For real usage, start with Docker deployment:
 
 ```bash
-cd /path/to/lm073
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python3 scripts/reset_runtime.py
-python3 app.py
+cp config/app.example.json config/app.json
+docker compose -f docker/docker-compose.yml up -d --build
+docker exec fcp-archive-web python /app/scripts/reset_runtime.py
+docker exec fcp-archive-web python /app/scripts/scan.py
 ```
 
-Open:
+Then open:
 
 - `http://127.0.0.1:18080`
 
@@ -53,49 +48,19 @@ Default demo password:
 
 - `dp_1234`
 
-### Demo Data
+Before real deployment, make sure you replace:
 
-Reset the demo fixture:
+- `auth.secret_key`
+- `auth.password_hash`
+- `archive_password`
 
-```bash
-python3 scripts/reset_fixture.py
-APP_CONFIG_PATH=config/app.fixture.json python3 scripts/scan.py
-```
+If you want a repeatable development dataset instead of your real NAS folders, use:
 
-Generate a new password hash:
+- [Docker Fixture Development Workflow](docs/docker-fixture-dev.en.md)
 
-```bash
-python3 scripts/hash_password.py 'your-new-password'
-```
+If your NAS layout differs from the author’s assumptions, use:
 
-## Documentation
-
-- [Quick Start](docs/quick-start.en.md)
-- [Configuration Guide](docs/configuration.en.md)
 - [Storage Layout Adaptation](docs/storage-layout-adaptation.en.md)
-- [Docker Deployment](docs/docker-deployment.en.md)
-- [Synology Deployment](docs/synology-deployment.en.md)
-- [Troubleshooting](docs/troubleshooting.en.md)
-- [Customization for AI / Advanced Users](docs/customization-for-ai.en.md)
-
-## Project Structure
-
-```text
-lm073/
-├── README.md
-├── app.py
-├── requirements.txt
-├── app/
-├── config/
-├── core/
-├── design/
-├── docker/
-├── docs/
-├── fixtures/
-├── runtime/
-├── scripts/
-└── web/
-```
 
 ## Key Files
 
@@ -105,39 +70,17 @@ lm073/
 - Archive engine: [`core/archive_engine.py`](core/archive_engine.py)
 - SQLite schema: [`core/schema.sql`](core/schema.sql)
 - Default config: [`config/app.example.json`](config/app.example.json)
-- Runtime reset helper: [`scripts/reset_runtime.py`](scripts/reset_runtime.py)
-- Web UI assets: [`web/templates/base.html`](web/templates/base.html)
+- Fixture config: [`config/app.fixture.json`](config/app.fixture.json)
 - Docker template: [`docker/docker-compose.yml`](docker/docker-compose.yml)
-
-## Intended Deployment
-
-The recommended first version is:
-
-- one Flask container
-- one SQLite database
-- Synology Task Scheduler for `scan` and `apply`
-- reverse proxy through your existing Nginx
 
 ## Safety Boundaries
 
 - `.fcpbundle` is always ignored
 - `*_common` folders are always ignored
-- videos must be manually marked as `approved` before archiving
-- PSD files must be manually marked as `approved_delete` before deletion
+- videos must be marked as `approved` before archiving
+- PSD files must be marked as `approved_delete` before deletion
 - this project is intended for LAN use
-
-## Notes for Open Source Users
-
-- Your NAS folder structure may be different from the author’s setup
-- This project supports changing root directories via config
-- Matching logic is still code-based, not fully schema-driven
-- Runtime data and fixture data are intentionally separated
-- If your storage layout differs, see:
-  - [Storage Layout Adaptation (ZH)](docs/storage-layout-adaptation.zh.md)
-  - [Storage Layout Adaptation (EN)](docs/storage-layout-adaptation.en.md)
 
 ## License
 
 License is not added yet in this workspace snapshot.
-
-If you plan to publish this on GitHub, you should add one before release.

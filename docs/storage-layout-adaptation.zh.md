@@ -1,148 +1,175 @@
 # 存储结构适配说明
 
-本文不是教你改“目录路径”，而是教你在存储结构不一致时，应该去哪里改代码。
+[English](storage-layout-adaptation.en.md)
 
-这个项目目前假设：
+这篇文档回答一个问题：
 
-- 成品视频放在 `output`
-- 封面放在 `cover` 或 `pic/cover`
-- 字幕放在 `subtitle`
-- 素材放在 `resource/video`、`resource/pic` 或 `video`
-- 目录里可能混有 `.DS_Store`、`._xxx`
-- `.fcpbundle` 和 `*_common` 应跳过
+如果你的 NAS 目录结构和作者的不一样，到底该改配置，还是改代码？应该改哪里？
 
-如果你的结构不一样，重点看下面这些位置。
+它不是主部署文档。正常部署请先看 [Docker 部署指南](docker-deployment.zh.md)。
 
-## 1. 跳过哪些目录
+## 1. 先判断：改配置还是改代码
 
-代码位置：
+下面这些情况，优先只改配置：
+
+- 目录树整体结构没变
+- 只是绝对路径不同
+- 你仍然沿用了 `output`、`subtitle`、`cover`、资源目录这些含义
+
+下面这些情况，才需要改代码：
+
+- 成品视频不在 `output`
+- 字幕、封面、素材目录命名不同
+- 视频命名规则不同
+- 归档输出目录结构想改
+
+## 2. 如果你完全遵守作者的结构
+
+如果你的 NAS 目录结构本来就和作者一致，这个项目基本可以直接用。
+
+当前项目默认假设：
+
+- 成品视频位于 `output`
+- 封面位于 `cover` 或 `pic/cover`
+- 字幕位于 `subtitle`
+- 素材位于 `resource/video`、`resource/pic` 或 `video`
+- `.fcpbundle` 和 `*_common` 永远忽略
+
+这种情况下，你通常只需要改：
+
+- `source_root`
+- `backup_root`
+- `database_path`
+- `archive_password`
+- `auth.password_hash`
+
+相关文件：
+
+- [`config/app.example.json`](../config/app.example.json)
+- [`config/app.json`](../config/app.json)
+
+## 3. 如果只是路径不同
+
+先不要急着改代码。
+
+先改配置里的这些字段：
+
+```json
+{
+  "database_path": "/app/runtime/db/app.db",
+  "source_root": "/nas/FCP/eeTable 2024",
+  "backup_root": "/nas/ee_backup/FCP_backup"
+}
+```
+
+同时检查：
+
+- `min_age_days`
+- `skip_prefixes`
+- `auth.secret_key`
+- `auth.password_hash`
+
+## 4. 如果目录结构不同
+
+大多数结构适配都集中在：
 
 - [`core/archive_engine.py`](../core/archive_engine.py)
 
-关键函数：
+可以按下面这个映射去找：
 
 - `should_skip_directory`
+  - 控制哪些目录会被跳过
+- `get_output_anchor`
+  - 控制怎样定位成品视频目录
+- `extract_numeric_code`
+  - 控制怎样从文件名里提取视频编号
+- `collect_matching_files`
+  - 控制扫描哪些目录、匹配哪些扩展名
+- `gather_related_files`
+  - 控制如何把封面、字幕、素材和视频关联起来
+- `build_backup_dir`
+  - 控制归档输出目录长什么样
+- `scan_to_database`
+  - 用来看完整扫描链路
+- `apply_changes`
+  - 用来看审批后如何执行归档和删除
 
-你可以在这里改：
+## 5. 几种最常见的改法
 
-- 是否跳过 `.fcpbundle`
-- 是否跳过 `*_common`
-- 是否跳过其他公共目录
+### 成品视频不在 `output`
 
-## 2. 如何找到导出视频
-
-代码位置：
-
-- [`core/archive_engine.py`](../core/archive_engine.py)
-
-关键函数：
+优先看：
 
 - `get_output_anchor`
 - `scan_to_database`
 
-当前逻辑是：
+### 文件名不是 `802_4_5_11_xxx.mp4`
 
-- 只把位于 `output` 目录下的视频当成导出候选
-
-如果你的导出目录不叫 `output`，要改这里。
-
-## 3. 如何识别视频编号
-
-代码位置：
-
-- [`core/archive_engine.py`](../core/archive_engine.py)
-
-关键函数：
+优先看：
 
 - `extract_numeric_code`
 
-当前默认识别这种形式：
+### 封面、字幕、素材目录都不一样
 
-- `802_4_5_11_xxx.mp4`
+优先看：
 
-如果你的文件名规则不同，比如：
-
-- 用短横线
-- 用空格
-- 不带固定数字段
-
-需要改这里。
-
-## 4. 如何匹配封面、字幕、素材
-
-代码位置：
-
-- [`core/archive_engine.py`](../core/archive_engine.py)
-
-关键函数：
-
-- `gather_related_files`
 - `collect_matching_files`
+- `gather_related_files`
 
-这里控制：
+### 归档输出目录想改成别的层级
 
-- 去哪些目录找
-- 哪些扩展名算封面
-- 哪些扩展名算字幕
-- 哪些扩展名算素材
-- 如何根据视频编号反向匹配文件
-
-## 5. 归档目录结构
-
-代码位置：
-
-- [`core/archive_engine.py`](../core/archive_engine.py)
-
-关键函数：
+优先看：
 
 - `build_backup_dir`
 
-当前输出格式是：
+## 6. 什么时候才需要改数据库
 
-- `backup_root/YYYY/MM/channel/category/topic/video_stem/`
+绝大多数存储结构适配，不需要动数据库。
 
-如果你希望改成年月合并，或者减少层级，就改这里。
+只有在你真的需要这些东西时，才考虑改：
 
-## 6. 数据库存储结构
+- 新状态
+- 新 issue 类型
+- 新增持久化字段
 
-代码位置：
+主文件：
 
 - [`core/schema.sql`](../core/schema.sql)
 
-如果你只是改扫描规则，一般不用动数据库。
+## 7. 如果只是页面展示想改
 
-只有在你真的要扩展新状态、新类型时，才改这里。
-
-## 7. 页面如何显示这些数据
-
-代码位置：
+如果扫描逻辑已经对了，只是想改展示层，请看：
 
 - [`app/views.py`](../app/views.py)
 - [`web/templates/videos.html`](../web/templates/videos.html)
 - [`web/templates/issues.html`](../web/templates/issues.html)
+- [`web/templates/dashboard.html`](../web/templates/dashboard.html)
+- [`web/templates/jobs.html`](../web/templates/jobs.html)
 
-如果你只想改展示样式，看模板就够了。
+如果只是样式问题，再看：
 
-如果你想改筛选逻辑或页面行为，要看 `views.py`。
+- [`web/static/css/app.css`](../web/static/css/app.css)
 
-## 8. 给 AI 的最短提示词建议
+## 8. 给 AI 的最小提示词
 
-如果你想让 AI 帮你改适配规则，可以直接告诉它：
+如果你想让 AI 帮你适配目录结构，先把结构讲清楚，再要求它做最小修改。
 
-1. 我的导出目录不叫 `output`
-2. 我的文件名不是 `802_4_5_11_xxx`
-3. 我的封面/字幕/素材目录结构如下
-4. 请修改这些文件：
-   - `core/archive_engine.py`
-   - 必要时 `core/schema.sql`
-   - 必要时 `web/templates/videos.html`
+例如：
 
-这样 AI 更容易快速定位。
+```text
+这是一个 Flask + SQLite 的 NAS 归档工具。
+请先阅读 core/archive_engine.py。
+我的成品目录是 XXX，字幕目录是 XXX，封面目录是 XXX。
+我的文件名格式是 XXX。
+请用最小、可维护的改动来适配扫描逻辑。
+不要重构整个项目。
+```
 
-## 最小原则
+## 9. 保持简单
 
-如果只是路径不同，改配置，不改代码。
+建议始终坚持这几条：
 
-如果只是目录名不同，优先改 `archive_engine.py` 中的扫描逻辑。
-
-不要一开始就把扫描规则做成极度通用的 DSL，这会让项目复杂度上升很多。
+- 只是路径不同，就只改配置
+- 目录含义不同，再改 `archive_engine.py`
+- 不要过早抽象成复杂 DSL
+- `.fcpbundle` 和 `*_common` 继续保留为硬边界

@@ -1,124 +1,175 @@
 # Storage Layout Adaptation
 
-This guide is about adapting the code when your storage layout differs from the project assumptions.
+[中文版本 / Chinese](storage-layout-adaptation.zh.md)
 
-This project currently assumes:
+This guide answers one question:
 
-- final videos are under `output`
+What should you change if your NAS layout differs from the author’s layout?
+
+It is not the main deployment guide. For normal setup, start with [Docker Deployment](docker-deployment.en.md).
+
+## 1. First Decide: Config Change or Code Change
+
+Use config only when:
+
+- the directory tree is basically the same
+- only the absolute paths differ
+- you still use the same folder meanings such as `output`, `subtitle`, `cover`, and resource folders
+
+You need code changes when:
+
+- your exported videos are not under `output`
+- your subtitles, covers, or resources live in different folders
+- your video naming convention is different
+- your archive output layout should be different
+
+## 2. If You Follow the Author’s Layout
+
+If your NAS already follows the same shape, you can use the project almost directly.
+
+The project currently assumes:
+
+- finished videos are under `output`
 - covers are under `cover` or `pic/cover`
 - subtitles are under `subtitle`
 - resources are under `resource/video`, `resource/pic`, or `video`
-- `.DS_Store` and `._xxx` may exist
-- `.fcpbundle` and `*_common` should be ignored
+- `.fcpbundle` and `*_common` should always be ignored
 
-If your structure is different, start with these code locations.
+In that case, you usually only need to update:
 
-## 1. Which Directories Are Ignored
+- `source_root`
+- `backup_root`
+- `database_path`
+- `archive_password`
+- `auth.password_hash`
 
-File:
+Files:
+
+- [`config/app.example.json`](../config/app.example.json)
+- [`config/app.json`](../config/app.json)
+
+## 3. If Only the Paths Differ
+
+Do not patch the code first.
+
+Change these config fields instead:
+
+```json
+{
+  "database_path": "/app/runtime/db/app.db",
+  "source_root": "/nas/FCP/eeTable 2024",
+  "backup_root": "/nas/ee_backup/FCP_backup"
+}
+```
+
+Also check:
+
+- `min_age_days`
+- `skip_prefixes`
+- `auth.secret_key`
+- `auth.password_hash`
+
+## 4. If the Folder Structure Differs
+
+Most structural changes belong in:
 
 - [`core/archive_engine.py`](../core/archive_engine.py)
 
-Function:
+Use this map:
 
 - `should_skip_directory`
+  - change which directories are ignored
+- `get_output_anchor`
+  - change how exported videos are located
+- `extract_numeric_code`
+  - change how the video code is parsed from filenames
+- `collect_matching_files`
+  - change folder scanning and extension matching
+- `gather_related_files`
+  - change how covers, subtitles, and resources are associated
+- `build_backup_dir`
+  - change the archive output directory shape
+- `scan_to_database`
+  - understand the full scan pipeline
+- `apply_changes`
+  - understand how approved records are processed
 
-## 2. How Exported Videos Are Found
+## 5. Typical Change Scenarios
 
-File:
+### Exported videos are not under `output`
 
-- [`core/archive_engine.py`](../core/archive_engine.py)
-
-Functions:
+Start here:
 
 - `get_output_anchor`
 - `scan_to_database`
 
-Current rule:
+### Filenames are not like `802_4_5_11_xxx.mp4`
 
-- only videos under an `output` directory are treated as export candidates
-
-## 3. How Video Codes Are Parsed
-
-File:
-
-- [`core/archive_engine.py`](../core/archive_engine.py)
-
-Function:
+Start here:
 
 - `extract_numeric_code`
 
-Current pattern:
+### Covers, subtitles, and resources use different folders
 
-- `802_4_5_11_xxx.mp4`
+Start here:
 
-If your naming scheme differs, change this function first.
-
-## 4. How Covers, Subtitles, and Resources Are Matched
-
-File:
-
-- [`core/archive_engine.py`](../core/archive_engine.py)
-
-Functions:
-
-- `gather_related_files`
 - `collect_matching_files`
+- `gather_related_files`
 
-This is where the app decides:
+### Archive output directory should look different
 
-- which folders to scan
-- which extensions count as cover files
-- which extensions count as subtitles
-- which extensions count as resources
-- how to match files back to a video code
-
-## 5. Archive Output Path
-
-File:
-
-- [`core/archive_engine.py`](../core/archive_engine.py)
-
-Function:
+Start here:
 
 - `build_backup_dir`
 
-Current layout:
+## 6. When the Database Schema Needs Changes
 
-- `backup_root/YYYY/MM/channel/category/topic/video_stem/`
+Most layout changes do not require database changes.
 
-## 6. Database Structure
+Only consider schema changes when you truly need:
 
-File:
+- new states
+- new issue types
+- new stored metadata
+
+Main file:
 
 - [`core/schema.sql`](../core/schema.sql)
 
-In most cases, changing scan rules does not require schema changes.
+## 7. If the UI Needs Different Display
 
-## 7. UI Display Logic
-
-Files:
+If the scan logic is already correct and you only want to change presentation, look here:
 
 - [`app/views.py`](../app/views.py)
 - [`web/templates/videos.html`](../web/templates/videos.html)
 - [`web/templates/issues.html`](../web/templates/issues.html)
+- [`web/templates/dashboard.html`](../web/templates/dashboard.html)
+- [`web/templates/jobs.html`](../web/templates/jobs.html)
 
-## 8. A Short Prompt for AI
+For CSS only:
 
-If you want AI to adapt the project, tell it:
+- [`web/static/css/app.css`](../web/static/css/app.css)
 
-1. my export directory is not named `output`
-2. my filenames are not like `802_4_5_11_xxx`
-3. my cover/subtitle/resource layout is:
-4. please update:
-   - `core/archive_engine.py`
-   - optionally `core/schema.sql`
-   - optionally `web/templates/videos.html`
+## 8. A Minimal Prompt for AI
 
-## Keep It Simple
+If you want AI to help with layout adaptation, tell it the structure first and keep the request small.
 
-If only the paths differ, change config only.
+Example:
 
-If only directory names differ, change the scan logic in `archive_engine.py`.
+```text
+This is a Flask + SQLite NAS archive tool.
+Please read core/archive_engine.py first.
+My export folder is XXX, subtitle folder is XXX, cover folder is XXX.
+My filename format is XXX.
+Please make the smallest maintainable change to adapt the scan logic.
+Do not refactor the whole project.
+```
 
-Do not over-generalize the matching rules too early.
+## 9. Keep It Simple
+
+Rules worth keeping:
+
+- if only paths differ, change config only
+- if directory meaning differs, patch `archive_engine.py`
+- do not over-generalize into a complex DSL too early
+- keep `.fcpbundle` and `*_common` as hard safety boundaries
