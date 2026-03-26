@@ -3,94 +3,124 @@
 {% block title %}{{ t('dashboard.page_title') }} | {{ t('app.title_en') }}{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h1 class="h3 mb-1">{{ t('dashboard.page_title') }}</h1>
-    <p class="text-secondary mb-0">{{ t('dashboard.subtitle') }}</p>
-  </div>
-</div>
+{% set scanned_meta = status_meta('scanned') %}
+{% set approved_delete_meta = status_meta('approved_delete') %}
+{% set failed_meta = status_meta('failed') %}
+{% set approved_meta = status_meta('approved') %}
+{% set archived_meta = status_meta('archived') %}
 
-<div class="row g-3 mb-4">
-  <div class="col-6 col-xl-2">
-    <div class="metric-card">
-      <div class="metric-label">{{ t('dashboard.metric.video_scanned') }}</div>
-      <div class="metric-value">{{ stats.video_scanned }}</div>
+<section class="dashboard-shell">
+  <header class="dashboard-hero">
+    <div class="dashboard-hero__content">
+      <span class="dashboard-hero__kicker">{{ t('app.title_en') }}</span>
+      <h1 class="dashboard-hero__title">{{ t('dashboard.page_title') }}</h1>
+      <p class="dashboard-hero__subtitle">{{ t('dashboard.subtitle') }}</p>
     </div>
-  </div>
-  <div class="col-6 col-xl-2">
-    <div class="metric-card">
-      <div class="metric-label">{{ t('dashboard.metric.video_approved') }}</div>
-      <div class="metric-value">{{ stats.video_approved }}</div>
-    </div>
-  </div>
-  <div class="col-6 col-xl-2">
-    <div class="metric-card">
-      <div class="metric-label">{{ t('dashboard.metric.video_archived') }}</div>
-      <div class="metric-value">{{ stats.video_archived }}</div>
-    </div>
-  </div>
-  <div class="col-6 col-xl-2">
-    <div class="metric-card">
-      <div class="metric-label">{{ t('dashboard.metric.issue_psd_pending') }}</div>
-      <div class="metric-value">{{ stats.issue_psd_pending }}</div>
-    </div>
-  </div>
-  <div class="col-6 col-xl-2">
-    <div class="metric-card">
-      <div class="metric-label">{{ t('dashboard.metric.issue_anomaly_open') }}</div>
-      <div class="metric-value">{{ stats.issue_anomaly_open }}</div>
-    </div>
-  </div>
-  <div class="col-6 col-xl-2">
-    <div class="metric-card">
-      <div class="metric-label">{{ t('dashboard.metric.job_failed') }}</div>
-      <div class="metric-value">{{ stats.job_failed }}</div>
-    </div>
-  </div>
-</div>
 
-<div class="card border-0 shadow-sm">
-  <div class="card-body">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h2 class="h5 mb-0">{{ t('dashboard.recent_jobs') }}</h2>
-      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.jobs') }}">{{ t('common.view_all') }}</a>
+    <div class="dashboard-hero__signals">
+      <article class="dashboard-signal dashboard-signal--focus">
+        <div>
+          <span class="status-chip status-{{ scanned_meta.theme }}">
+            <span class="status-icon" aria-hidden="true">{{ scanned_meta.icon }}</span>
+            <span>{{ scanned_meta.label }}</span>
+          </span>
+          <div class="dashboard-signal__label">{{ t('dashboard.metric.video_scanned') }}</div>
+        </div>
+        <div class="dashboard-signal__value">{{ stats.video_scanned }}</div>
+      </article>
+
+      <article class="dashboard-signal dashboard-signal--warning">
+        <div>
+          <span class="status-chip status-{{ approved_delete_meta.theme }}">
+            <span class="status-icon" aria-hidden="true">{{ approved_delete_meta.icon }}</span>
+            <span>{{ approved_delete_meta.label }}</span>
+          </span>
+          <div class="dashboard-signal__label">{{ t('dashboard.metric.issue_psd_pending') }}</div>
+        </div>
+        <div class="dashboard-signal__value">{{ stats.issue_psd_pending }}</div>
+      </article>
+
+      <article class="dashboard-signal dashboard-signal--danger">
+        <div>
+          <span class="status-chip status-{{ failed_meta.theme }}">
+            <span class="status-icon" aria-hidden="true">{{ failed_meta.icon }}</span>
+            <span>{{ failed_meta.label }}</span>
+          </span>
+          <div class="dashboard-signal__label">{{ t('dashboard.metric.job_failed') }}</div>
+        </div>
+        <div class="dashboard-signal__value">{{ stats.job_failed }}</div>
+      </article>
     </div>
-    <div class="table-responsive">
-      <table class="table table-sm align-middle mb-0">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>{{ t('jobs.table.type') }}</th>
-            <th>{{ t('jobs.table.status') }}</th>
-            <th>{{ t('jobs.table.started_at') }}</th>
-            <th>{{ t('jobs.table.finished_at') }}</th>
-            <th>{{ t('jobs.table.summary') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for job in jobs %}
-          <tr>
-            <td>{{ job.id }}</td>
-            <td>{{ job_type_text(job.job_type) }}</td>
-            {% set job_status = status_meta(job.status) %}
-            <td>
-              <span class="status-chip status-{{ job_status.theme }}">
-                <span class="status-icon" aria-hidden="true">{{ job_status.icon }}</span>
-                <span>{{ job_status.label }}</span>
-              </span>
-            </td>
-            <td>{{ job.started_at or t('common.none') }}</td>
-            <td>{{ job.finished_at or t('common.none') }}</td>
-            <td><code>{{ job.summary }}</code></td>
-          </tr>
-          {% else %}
-          <tr>
-            <td colspan="6" class="text-secondary">{{ t('common.no_tasks') }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+  </header>
+
+  <section class="dashboard-metrics">
+    <article class="dashboard-feature dashboard-feature--primary">
+      <span class="dashboard-feature__eyebrow">{{ approved_meta.label }}</span>
+      <div class="dashboard-feature__label">{{ t('dashboard.metric.video_approved') }}</div>
+      <div class="dashboard-feature__value">{{ stats.video_approved }}</div>
+    </article>
+
+    <article class="dashboard-feature">
+      <span class="dashboard-feature__eyebrow">{{ archived_meta.label }}</span>
+      <div class="dashboard-feature__label">{{ t('dashboard.metric.video_archived') }}</div>
+      <div class="dashboard-feature__value">{{ stats.video_archived }}</div>
+    </article>
+
+    <article class="dashboard-feature">
+      <span class="dashboard-feature__eyebrow">{{ issue_type_text('anomaly') }}</span>
+      <div class="dashboard-feature__label">{{ t('dashboard.metric.issue_anomaly_open') }}</div>
+      <div class="dashboard-feature__value">{{ stats.issue_anomaly_open }}</div>
+    </article>
+  </section>
+
+  <section class="card border-0 shadow-sm dashboard-jobs">
+    <div class="card-body dashboard-jobs__body">
+      <div class="dashboard-section__header">
+        <div>
+          <span class="dashboard-section__eyebrow">{{ t('nav.jobs') }}</span>
+          <h2 class="dashboard-section__title">{{ t('dashboard.recent_jobs') }}</h2>
+          <p class="dashboard-section__subtitle">{{ t('jobs.subtitle') }}</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.jobs') }}">{{ t('common.view_all') }}</a>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>{{ t('jobs.table.type') }}</th>
+              <th>{{ t('jobs.table.status') }}</th>
+              <th>{{ t('jobs.table.started_at') }}</th>
+              <th>{{ t('jobs.table.finished_at') }}</th>
+              <th>{{ t('jobs.table.summary') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for job in jobs %}
+            <tr>
+              <td class="dashboard-table-id">{{ job.id }}</td>
+              <td>{{ job_type_text(job.job_type) }}</td>
+              {% set job_status = status_meta(job.status) %}
+              <td>
+                <span class="status-chip status-{{ job_status.theme }}">
+                  <span class="status-icon" aria-hidden="true">{{ job_status.icon }}</span>
+                  <span>{{ job_status.label }}</span>
+                </span>
+              </td>
+              <td>{{ job.started_at or t('common.none') }}</td>
+              <td>{{ job.finished_at or t('common.none') }}</td>
+              <td><code class="dashboard-summary-code">{{ job.summary }}</code></td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="6" class="text-secondary">{{ t('common.no_tasks') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
-</div>
+  </section>
+</section>
 {% endblock %}
